@@ -1,5 +1,6 @@
 pipeline {
     agent any
+
     options {
         skipDefaultCheckout(true)
     }
@@ -14,6 +15,7 @@ pipeline {
                 checkout scm
             }
         }
+
         stage('Verify') {
             steps {
                 echo 'Auth Platform CI/CD Lab'
@@ -29,9 +31,9 @@ pipeline {
         success {
             echo 'Pipeline completed successfully!'
         }
-    }
 
-    failure {
-        echo 'Pipeline failed!'
+        failure {
+            echo 'Pipeline failed!'
+        }
     }
 }
