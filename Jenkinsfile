@@ -3,6 +3,7 @@ pipeline {
 
     options {
         skipDefaultCheckout(true)
+        skipStagesAfterUnstable()
     }
 
     stages {
@@ -26,6 +27,55 @@ pipeline {
                 sh 'npm --version'
                 sh 'terraform --version'
                 sh 'aws --version'
+            }
+        }
+
+        stage('Install Dependencies') {
+            steps {
+                dir('applications/login-host') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Lint') {
+            steps {
+                dir('applications/login-host') {
+                    sh 'npm run lint'
+                }
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                dir('applications/login-host') {
+                    sh 'rm -rf reports'
+                    sh 'mkdir -p reports'
+                    sh 'npm run test:ci'
+                }
+            }
+
+            post {
+                always {
+                    junit 'applications/login-host/reports/junit.xml'
+                }
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('applications/login-host') {
+                    sh 'npm run build'
+                }
+            }
+        }
+
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'applications/login-host/dist/**',
+                    fingerprint: true
+                )
             }
         }
 
