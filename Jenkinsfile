@@ -5,16 +5,21 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
-    triggers {
-        pollSCM('* * * * *')
-    }
-
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
+
+        stage('Build Context') {
+            steps {
+                echo "Branch: ${env.BRANCH_NAME}"
+                echo "Pull Request: ${env.CHANGE_ID ?: "N/A"}"
+                echo "Target: ${env.CHANGE_TARGET ?: "N/A"}"
+            }
+        }
+
         stage('Environment Check') {
             steps {
                 sh 'node --version'
@@ -32,13 +37,19 @@ pipeline {
             }
         }
 
-        stage('Verify') {
+        stage('Validate') {
             steps {
-                echo 'Auth Platform CI/CD Lab'
+                sh 'test -s README.md'
+                echo 'Validation completed successfully!'
+            }
+        }
 
-                sh 'pwd'
-                sh 'ls -la'
-                sh 'git log -1 --oneline'
+        stage('Deployment Preview') {
+            when {
+                branch 'main'
+            }
+            steps {
+                echo 'Deployment allowed from main branch'
             }
         }
     }
