@@ -15,6 +15,22 @@ pipeline {
                 checkout scm
             }
         }
+        stage('Environment Check') {
+            steps {
+                sh 'node --version'
+                sh 'npm --version'
+                sh 'terraform --version'
+                sh 'aws --version'
+            }
+        }
+
+        stage('AWS Connectivity') {
+            steps {
+                sh '''
+                    aws --endpoint-url=http://floci:4566 s3 ls
+                '''
+            }
+        }
 
         stage('Verify') {
             steps {

@@ -1,9 +1,18 @@
 services:
   jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile.jenkins
     image: jenkins/jenkins:lts-jdk21
     container_name: jenkins
     ports:
       - "127.0.0.1:8080:8080"
+    environment:
+      AWS_ENDPOINT_URL: http://floci:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_PAGER: ""
     volumes:
       - jenkins_data:/var/jenkins_home
     networks:
