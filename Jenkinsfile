@@ -64,7 +64,34 @@ pipeline {
                 }
             }
         }
-
+        stage('Build') {
+            steps {
+                dir('applications/login-host') {
+                    sh 'npm run build'
+                }
+            }
+        }
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'applications/login-host/dist/**',
+                    fingerprint: true
+                )
+            }
+        }
+        stage('AWS Connectivity') {
+            steps {
+                sh '''
+                    aws --endpoint-url=http://floci:4566 s3 ls
+                '''
+            }
+        }
+        stage('Validate') {
+            steps {
+                sh 'test -s README.md'
+                echo 'Validation completed successfully!'
+            }
+        }
         stage('Terraform Init'){
             steps {
                 dir('infrastructure/terraform'){
@@ -104,34 +131,6 @@ pipeline {
                 dir('infrastructure/terraform') {
                     sh 'terraform apply -input=false -lock-timeout=60s tfplan'
                 }
-            }
-        }
-        stage('Archive Artifacts') {
-            steps {
-                archiveArtifacts(
-                    artifacts: 'applications/login-host/dist/**',
-                    fingerprint: true
-                )
-            }
-        }
-        stage('AWS Connectivity') {
-            steps {
-                sh '''
-                    aws --endpoint-url=http://floci:4566 s3 ls
-                '''
-            }
-        }
-        stage('Build') {
-            steps {
-                dir('applications/login-host') {
-                    sh 'npm run build'
-                }
-            }
-        }
-        stage('Validate') {
-            steps {
-                sh 'test -s README.md'
-                echo 'Validation completed successfully!'
             }
         }
         stage('Deployment Preview') {
