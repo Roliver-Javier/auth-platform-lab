@@ -20,7 +20,6 @@ pipeline {
                 checkout scm
             }
         }
-
         stage('Build Context') {
             steps {
                 echo "Branch: ${env.BRANCH_NAME}"
@@ -28,7 +27,6 @@ pipeline {
                 echo "Target: ${env.CHANGE_TARGET ?: "N/A"}"
             }
         }
-
         stage('Environment Check') {
             steps {
                 sh 'node --version'
@@ -37,7 +35,6 @@ pipeline {
                 sh 'aws --version'
             }
         }
-
         stage('Install Dependencies') {
             steps {
                 dir('applications/login-host') {
@@ -45,7 +42,6 @@ pipeline {
                 }
             }
         }
-
         stage('Lint') {
             steps {
                 dir('applications/login-host') {
@@ -68,6 +64,34 @@ pipeline {
                 }
             }
         }
+        stage('Build') {
+            steps {
+                dir('applications/login-host') {
+                    sh 'npm run build'
+                }
+            }
+        }
+        stage('Archive Artifacts') {
+            steps {
+                archiveArtifacts(
+                    artifacts: 'applications/login-host/dist/**',
+                    fingerprint: true
+                )
+            }
+        }
+        stage('AWS Connectivity') {
+            steps {
+                sh '''
+                    aws --endpoint-url=http://floci:4566 s3 ls
+                '''
+            }
+        }
+        stage('Validate') {
+            steps {
+                sh 'test -s README.md'
+                echo 'Validation completed successfully!'
+            }
+        }
         stage('Terraform Init'){
             steps {
                 dir('infrastructure/terraform'){
@@ -84,13 +108,6 @@ pipeline {
             steps {
                 dir('infrastructure/terraform') {
                     sh 'terraform validate'
-                }
-            }
-        }
-        stage('Build') {
-            steps {
-                dir('applications/login-host') {
-                    sh 'npm run build'
                 }
             }
         }
@@ -116,31 +133,6 @@ pipeline {
                 }
             }
         }
-
-        stage('Archive Artifacts') {
-            steps {
-                archiveArtifacts(
-                    artifacts: 'applications/login-host/dist/**',
-                    fingerprint: true
-                )
-            }
-        }
-
-        stage('AWS Connectivity') {
-            steps {
-                sh '''
-                    aws --endpoint-url=http://floci:4566 s3 ls
-                '''
-            }
-        }
-
-        stage('Validate') {
-            steps {
-                sh 'test -s README.md'
-                echo 'Validation completed successfully!'
-            }
-        }
-
         stage('Deployment Preview') {
             when {
                 branch 'main'
