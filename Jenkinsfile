@@ -1,6 +1,14 @@
 pipeline {
     agent any
 
+    environment {
+        TF_IN_AUTOMATION = 'true'
+        TF_VAR_aws_endpoint = 'http://floci:4566'
+        AWS_ACCESS_KEY_ID = 'test'
+        AWS_SECRET_ACCESS_KEY = 'test'
+        AWS_DEFAULT_REGION = 'us-east-1'
+    }
+
     options {
         skipDefaultCheckout(true)
         skipStagesAfterUnstable()
@@ -45,7 +53,6 @@ pipeline {
                 }
             }
         }
-
         stage('Unit Tests') {
             steps {
                 dir('applications/login-host') {
@@ -61,11 +68,51 @@ pipeline {
                 }
             }
         }
+        stage('Terraform Init'){
+            steps {
+                dir('infrastructure/terraform'){
+                     sh '''
+                        terraform init \
+                        -input=false \
+                        -backend-config=backend.jenkins.hcl
+                    '''
+                }
+            }
 
+        }
+        stage('Terraform Validate') {
+            steps {
+                dir('infrastructure/terraform') {
+                    sh 'terraform validate'
+                }
+            }
+        }
         stage('Build') {
             steps {
                 dir('applications/login-host') {
                     sh 'npm run build'
+                }
+            }
+        }
+        stage('Terraform Plan') {
+            steps {
+                dir('infrastructure/terraform') {
+                    sh '''
+                        terraform plan \
+                        -input=false \
+                        -lock-timeout=60s \
+                        -out=tfplan
+                    '''
+                }
+            }
+        }
+        stage('Terraform Apply') {
+            when {
+                branch 'main'
+            }
+            steps {
+                dir('infrastructure/terraform') {
+                    sh 'terraform apply -input=false -lock-timeout=60s tfplan'
                 }
             }
         }
@@ -103,7 +150,7 @@ pipeline {
             }
         }
     }
-
+    
     post {
         success {
             echo 'Pipeline completed successfully!'
