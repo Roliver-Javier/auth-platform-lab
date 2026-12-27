@@ -119,6 +119,7 @@ pipeline {
                         -input=false \
                         -lock-timeout=60s \
                         -out=tfplan
+
                     '''
                 }
             }
