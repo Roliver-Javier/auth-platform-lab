@@ -119,10 +119,30 @@ pipeline {
                         -input=false \
                         -lock-timeout=60s \
                         -out=tfplan
+
                     '''
                 }
             }
         }
+        stage('Stale Plan Test') {
+            when {
+                branch 'test'
+            }
+            steps {
+                input message: 'Continue with saved plan?',
+                    ok: 'Apply'
+
+                dir('infrastructure/terraform') {
+                    sh '''
+                        terraform apply \
+                        -input=false \
+                        -lock-timeout=60s \
+                        tfplan
+                    '''
+                }
+            }
+        }
+
         stage('Terraform Apply') {
             when {
                 branch 'main'
