@@ -125,23 +125,23 @@ pipeline {
             }
         }
         stage('Stale Plan Test') {
-            when {
-                branch 'test'
-            }
-            steps {
-                input message: 'Continue with saved plan?',
-                    ok: 'Apply'
+    when {
+        changeRequest branch: 'feature/terraform-pipeline'
+    }
+    steps {
+        input message: 'Continue with saved plan?',
+              ok: 'Apply'
 
-                dir('infrastructure/terraform') {
-                    sh '''
-                        terraform apply \
-                        -input=false \
-                        -lock-timeout=60s \
-                        tfplan
-                    '''
-                }
-            }
+        dir('infrastructure/terraform') {
+            sh '''
+                terraform apply \
+                -input=false \
+                -lock-timeout=60s \
+                tfplan
+            '''
         }
+    }
+}
 
         stage('Terraform Apply') {
             when {
