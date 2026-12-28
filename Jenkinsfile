@@ -134,6 +134,32 @@ pipeline {
                 }
             }
         }
+        stage('Deploy Frontend') {
+            when {
+                branch 'main'
+            }
+            steps {
+                script {
+                    def bucketName = ''
+
+                    dir('infrastructure/terraform') {
+                        bucketName = sh(
+                            script: 'terraform output -raw frontend_bucket_name',
+                            returnStdout: true
+                        ).trim()
+                    }
+
+                    echo "Deploying frontend to: ${bucketName}"
+
+                    dir('applications/login-host') {
+                        sh """
+                            aws --endpoint-url=http://floci:4566 \
+                            s3 sync dist/ s3://${bucketName}/
+                        """
+                    }
+                }
+            }
+        }
         stage('Deployment Preview') {
             when {
                 branch 'main'
