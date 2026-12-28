@@ -43,6 +43,35 @@ pipeline {
                 }
             }
         }
+        stage('Resolve Environment') {
+            steps {
+                script {
+                    def targetBranch = env.CHANGE_TARGET ?: env.BRANCH_NAME
+
+                    switch (targetBranch) {
+                        case 'staging':
+                            env.DEPLOY_ENV = 'staging'
+                            break
+
+                        case 'main':
+                            env.DEPLOY_ENV = 'prod'
+                            break
+
+                        default:
+                            error("Unsupported branch: ${targetBranch}")
+                    }
+
+                    env.TF_VAR_environment = env.DEPLOY_ENV
+
+                    env.TF_STATE_KEY =
+                        "${env.DEPLOY_ENV}/terraform.tfstate"
+
+                    echo "Target branch: ${targetBranch}"
+                    echo "Environment: ${env.DEPLOY_ENV}"
+                    echo "State key: ${env.TF_STATE_KEY}"
+                }
+            }
+        }
         stage('Environment Check') {
             steps {
                 sh 'node --version'
@@ -108,17 +137,18 @@ pipeline {
                 echo 'Validation completed successfully!'
             }
         }
-        stage('Terraform Init'){
+        stage('Terraform Init') {
             steps {
-                dir('infrastructure/terraform'){
-                     sh '''
+                dir('infrastructure/terraform') {
+                    sh '''
                         terraform init \
                         -input=false \
-                        -backend-config=backend.jenkins.hcl
+                        -reconfigure \
+                        -backend-config=backend.jenkins.hcl \
+                        -backend-config="key=$TF_STATE_KEY"
                     '''
                 }
             }
-
         }
         stage('Terraform Validate') {
             steps {
@@ -142,17 +172,28 @@ pipeline {
         }
         stage('Terraform Apply') {
             when {
-                branch 'main'
+                anyOf {
+                    branch 'staging'
+                    branch 'main'
+                }
             }
             steps {
                 dir('infrastructure/terraform') {
-                    sh 'terraform apply -input=false -lock-timeout=60s tfplan'
+                    sh '''
+                        terraform apply \
+                        -input=false \
+                        -lock-timeout=60s \
+                        tfplan
+                    '''
                 }
             }
         }
         stage('Deploy Frontend') {
             when {
-                branch 'main'
+                anyOf {
+                    branch 'staging'
+                    branch 'main'
+                }
             }
             steps {
                 script {
@@ -165,6 +206,7 @@ pipeline {
                         ).trim()
                     }
 
+                    echo "Deploying to environment: ${env.DEPLOY_ENV}"
                     echo "Deploying frontend to: ${bucketName}"
 
                     dir('applications/login-host') {

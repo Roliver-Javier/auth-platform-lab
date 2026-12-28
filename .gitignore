@@ -24,3 +24,7 @@ reports/
 *.tfstate.*
 *.tfplan
 .terraform.tfstate.lock.info
+
+**/.terraform-staging/
+**/.terraform-prod/
+**/tfplan

@@ -9,8 +9,17 @@ variable "aws_endpoint" {
 }
 
 variable "environment" {
-  type    = string
-  default = "dev"
+  description = "Target deployment environment"
+  type        = string
+
+  validation {
+    condition = contains(
+      ["staging", "prod"],
+      var.environment
+    )
+
+    error_message = "Environment must be staging or prod."
+  }
 }
 
 variable "project_name" {
