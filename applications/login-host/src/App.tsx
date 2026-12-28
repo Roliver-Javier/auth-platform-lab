@@ -7,7 +7,7 @@ function App() {
 
   return (
     <main>
-      <h1>Auth Platform Lab</h1>
+      <h1>Auth Platform — Version 2</h1>
       <p>Current tenant: {tenant ?? 'Default'}</p>
     </main>
   );

@@ -160,14 +160,6 @@ pipeline {
                 }
             }
         }
-        stage('Deployment Preview') {
-            when {
-                branch 'main'
-            }
-            steps {
-                echo 'Deployment allowed from main branch'
-            }
-        }
     }
     
     post {
