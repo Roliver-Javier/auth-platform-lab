@@ -27,6 +27,22 @@ pipeline {
                 echo "Target: ${env.CHANGE_TARGET ?: "N/A"}"
             }
         }
+        stage('Validate Branch Policy') {
+            when {
+                changeRequest()
+            }
+            steps {
+                script {
+                    if (env.CHANGE_TARGET == 'main' &&
+                        (env.CHANGE_BRANCH != 'staging' ||
+                        env.CHANGE_FORK)) {
+                        error('Only staging can be merged into main')
+                    }
+
+                    echo 'Branch policy validation passed'
+                }
+            }
+        }
         stage('Environment Check') {
             steps {
                 sh 'node --version'
